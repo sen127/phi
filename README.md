@@ -1,4 +1,4 @@
-# Phi-WM
+# Phi
 
 Phoenix world model research system with RAG, tools, planning, and evaluation components.
 

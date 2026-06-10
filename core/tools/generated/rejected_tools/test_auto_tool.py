@@ -6,8 +6,7 @@ from auto_tool import run_auto_tool
 
 class TestTool(unittest.TestCase):
     def test_run(self):
-        # Call the function and assert it returns a dict
-        res = run_auto_tool(100, 100, 1, 0.05, 0.2)
+        res = run_auto_tool(1.5, 2.0)
         self.assertIsInstance(res, dict)
 
 if __name__ == '__main__':

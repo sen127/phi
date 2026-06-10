@@ -6,8 +6,10 @@ from restricted_tool import run_restricted_tool
 
 class TestTool(unittest.TestCase):
     def test_run(self):
-        res = run_restricted_tool(100, 105, 1, 0.05, 0.2)
+        res = run_restricted_tool()
         self.assertIsInstance(res, dict)
+        self.assertIn("consequence", res)
+        self.assertIn("probability", res)
 
 if __name__ == '__main__':
     unittest.main()

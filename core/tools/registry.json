@@ -35,13 +35,13 @@
     {
       "tool_name": "auto_tool",
       "version": "1.0",
-      "description": "Automatically identified tool for: Calculate current ratio with current assets of 500",
+      "description": "Automatically identified tool for: A company has a current ratio of 2.0. If it uses c",
       "input_schema": {},
       "output_schema": "dict",
       "status": "approved",
       "file_path": "generated/approved_tools/auto_tool.py",
       "tests_available": true,
-      "last_updated": "2026-06-09"
+      "last_updated": "2026-06-10"
     }
   ]
 }

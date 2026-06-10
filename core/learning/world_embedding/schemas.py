@@ -44,6 +44,23 @@ class WorldFeatures:
     asks_for_exam_help: float = 0.0
     is_ambiguous_short_query: float = 0.0
     
+    # Math Complexity
+    is_simple_arithmetic: float = 0.0
+    is_grade_school_word_problem: float = 0.0
+    is_general_math: float = 0.0
+    is_complex_finance_formula: float = 0.0
+    is_domain_specific_calculation: float = 0.0
+    requires_external_tool: float = 0.0
+    can_base_model_solve_directly: float = 0.0
+    
+    # MCQ / Task Format
+    is_multiple_choice_question: float = 0.0
+    has_answer_choices: float = 0.0
+    asks_which_of_following: float = 0.0
+    asks_select_best_option: float = 0.0
+    finance_mcq_should_not_create_tool: float = 0.0
+    benchmark_exam_style: float = 0.0
+    
     # Numerical Structure
     number_count: float = 0.0
     percent_count: float = 0.0

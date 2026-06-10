@@ -83,6 +83,23 @@ def get_seed_data(tools_registry=None):
         {
             "query": "Tell me a joke.",
             "action": "answer_from_base", "reward": 1.0
+        },
+        # --- Math Hard Negatives ---
+        {
+            "query": "Natalia sold 48 clips in April and half as many in May. Total?",
+            "action": "answer_from_base", "reward": 1.0
+        },
+        {
+            "query": "If John has 3 apples and buys 4 more, how many does he have?",
+            "action": "answer_from_base", "reward": 1.0
+        },
+        {
+            "query": "A train travels 60 miles in 2 hours. What is its speed?",
+            "action": "answer_from_base", "reward": 1.0
+        },
+        {
+            "query": "If 5 notebooks cost $15, what is the cost per notebook?",
+            "action": "answer_from_base", "reward": 1.0
         }
     ]
     

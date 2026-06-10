@@ -1,1 +1,4 @@
-{"version": "v002", "model_path": "world_policy_v002.json"}
+{
+  "version": "v004",
+  "model_path": "world_policy_v004.json"
+}

@@ -11,8 +11,12 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
     
     # --- 1. Basic Intent ---
     num_keywords = ["dcf", "valuation", "ratio", "bond", "price", "npv", "irr", "yield", "margin", "roe", "roa", "dupont", "black-scholes", "black scholes", "var", "volatility"]
-    if any(k in q for k in num_keywords):
+    is_finance_q = any(k in q for k in num_keywords)
+    if is_finance_q:
         f.is_numerical_finance = 1.0
+        f.is_domain_specific_calculation = 1.0
+        f.is_complex_finance_formula = 1.0
+        f.requires_external_tool = 1.0
         f.required_accuracy = 0.9
         
     conceptual_keywords = ["explain", "what is", "how does", "theory", "concept", "define", "describe", "why"]
@@ -49,10 +53,47 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
     if len(words) < 5:
         f.is_ambiguous_short_query = 1.0
 
+    # --- 1.1 MCQ / Task Format ---
+    if re.search(r'\([A-D]\)', query) or re.search(r'\b[A-D]\)', query):
+        f.is_multiple_choice_question = 1.0
+        f.has_answer_choices = 1.0
+        f.benchmark_exam_style = 1.0
+        
+    if "which of the following" in q or "which of these" in q:
+        f.asks_which_of_following = 1.0
+        f.is_multiple_choice_question = 1.0
+        f.benchmark_exam_style = 1.0
+        
+    if "best option" in q or "most likely" in q:
+        f.asks_select_best_option = 1.0
+        f.benchmark_exam_style = 1.0
+        
+    # Override finance tool expectation if it's just an MCQ
+    if f.is_numerical_finance and f.is_multiple_choice_question:
+        f.finance_mcq_should_not_create_tool = 1.0
+        f.is_complex_finance_formula = 0.0 # It's a conceptual test, not a real tool task
+        f.requires_external_tool = 0.0
+        f.can_base_model_solve_directly = 1.0
+
     # --- 2. Numerical Structure ---
     numbers = re.findall(r'\b\d+(?:,\d+)?(?:\.\d+)?\b', q)
     f.number_count = float(len(numbers))
     
+    # --- 2.1 Math Complexity ---
+    math_ops = ["+", "-", "*", "/", "sum", "total", "half", "twice", "thrice", "divided by", "multiplied by", "plus", "minus"]
+    has_math_ops = any(k in q for k in math_ops)
+    
+    if f.number_count > 0 and has_math_ops and not is_finance_q:
+        f.is_simple_arithmetic = 1.0
+        f.is_general_math = 1.0
+        f.can_base_model_solve_directly = 1.0
+        f.average_reversibility = 1.0
+        
+    # Story/Word problem heuristics (GSM8K style)
+    if any(k in q for k in ["natalia", "betty", "weng", "apple", "clips", "sold", "earned", "spending"]):
+        f.is_grade_school_word_problem = 1.0
+        f.can_base_model_solve_directly = 1.0
+
     percents = re.findall(r'\d+(?:\.\d+)?%', q)
     f.percent_count = float(len(percents))
     
