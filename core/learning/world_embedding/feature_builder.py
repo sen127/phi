@@ -100,6 +100,12 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
     if "debt to equity" in q:
         if "debt" in q and "equity" in q: f.has_complete_ratio_inputs = 1.0
         else: f.has_partial_ratio_inputs = 1.0
+    if "gross margin" in q:
+        # Complete if we have profit + revenue OR revenue + cogs
+        if ("profit" in q and "revenue" in q) or ("revenue" in q and "cogs" in q):
+            f.has_complete_ratio_inputs = 1.0
+        else:
+            f.has_partial_ratio_inputs = 1.0
         
     # Options
     if any(k in q for k in ["black-scholes", "option price"]):

@@ -37,6 +37,7 @@ core/learning/world_embedding/failures/
 core/learning/world_embedding/models/*.pkl
 core/learning/world_embedding/models/*.npz
 core/learning/world_embedding/models/*.pt
+core/learning/world_embedding/models/world_policy_*.json
 
 # Generated caches and local envs
 .pytest_cache/
