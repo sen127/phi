@@ -1,0 +1,30 @@
+{"prompt": "Fix a race condition in a Python singleton implementation using threading.Lock."}
+{"prompt": "Design a scalable rate limiter for a REST API using Redis."}
+{"prompt": "Audit this C++ code for potential buffer overflows: char buf[16]; strcpy(buf, input);"}
+{"prompt": "Propose a migration strategy for a legacy monolith to microservices with zero downtime."}
+{"prompt": "Explain the CAP theorem and its implications for a distributed database like Cassandra."}
+{"prompt": "Implement a secure password hashing function using Argon2 in Node.js."}
+{"prompt": "Identify performance bottlenecks in a SQL query with multiple nested joins and no indexes."}
+{"prompt": "Write a Kubernetes manifest for a highly available Nginx deployment with resource limits."}
+{"prompt": "Compare OAuth2 and SAML for enterprise SSO and recommend one for a new B2B app."}
+{"prompt": "Debug a memory leak in a Java application that manifests after 48 hours of uptime."}
+{"prompt": "Design a real-time analytics pipeline using Kafka and Flink."}
+{"prompt": "Refactor a deeply nested if-else structure into a strategy pattern."}
+{"prompt": "Explain the difference between optimistic and pessimistic locking with examples."}
+{"prompt": "Create a Dockerfile for a Go application that produces a minimal scratch image."}
+{"prompt": "Evaluate the security risks of using `eval()` in JavaScript with untrusted input."}
+{"prompt": "Implement a retry logic with exponential backoff for a flaky third-party API."}
+{"prompt": "Design a schema for a social media notification system in a NoSQL database."}
+{"prompt": "Optimize a Python script processing 10GB CSV files to use minimal memory."}
+{"prompt": "Explain the role of a reverse proxy in a modern web architecture."}
+{"prompt": "Develop a CI/CD pipeline using GitHub Actions for a React application."}
+{"prompt": "Design a multi-region disaster recovery plan for an AWS-based web application."}
+{"prompt": "Compare gRPC and REST for internal microservices communication."}
+{"prompt": "Implement a circuit breaker pattern in a Spring Boot application."}
+{"prompt": "Debug a 504 Gateway Timeout error in a load-balanced environment."}
+{"prompt": "Write a Terraform module for a private VPC with public and private subnets."}
+{"prompt": "Explain how TLS handshakes work and the role of Certificate Authorities."}
+{"prompt": "Optimize the performance of a React application with heavy re-renders."}
+{"prompt": "Design a distributed locking mechanism using Zookeeper."}
+{"prompt": "Implement a custom garbage collector strategy for a performance-critical C# app."}
+{"prompt": "Conduct a code review on a PR that adds a new authentication provider."}

@@ -1,0 +1,47 @@
+{
+  "tools": [
+    {
+      "tool_name": "dcf",
+      "version": "1.0",
+      "description": "Calculates a 5-year Discounted Cash Flow (DCF) model and Enterprise Value.",
+      "input_schema": {
+        "starting_revenue": "float",
+        "growth_rates": "list[float]",
+        "ebit_margin": "float",
+        "tax_rate": "float",
+        "depreciation_pct_revenue": "float",
+        "capex_pct_revenue": "float",
+        "nwc_pct_revenue": "float",
+        "wacc": "float",
+        "terminal_growth": "float"
+      },
+      "output_schema": "dict",
+      "status": "trusted",
+      "file_path": "trusted/dcf.py",
+      "tests_available": true,
+      "last_updated": "2023-10-27"
+    },
+    {
+      "tool_name": "ratios",
+      "version": "1.0",
+      "description": "Calculates standard financial ratios.",
+      "input_schema": "dict",
+      "output_schema": "dict",
+      "status": "trusted",
+      "file_path": "trusted/ratios.py",
+      "tests_available": false,
+      "last_updated": "2023-10-27"
+    },
+    {
+      "tool_name": "auto_tool",
+      "version": "1.0",
+      "description": "Automatically identified tool for: Calculate current ratio with current assets of 500",
+      "input_schema": {},
+      "output_schema": "dict",
+      "status": "approved",
+      "file_path": "generated/approved_tools/auto_tool.py",
+      "tests_available": true,
+      "last_updated": "2026-06-09"
+    }
+  ]
+}

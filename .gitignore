@@ -1,0 +1,49 @@
+.env
+.env.*
+*.duckdb
+*.duckdb.wal
+*.log
+*.pdf
+*.epub
+*.mobi
+*.pkl
+*.npz
+*.pt
+*.bin
+*.safetensors
+__pycache__/
+.DS_Store
+
+# Databases and runtime state
+core/db/
+core/logs/
+core/tools/logs/
+**/logs/
+api_server.log
+bm_logN.csv
+exported_data.csv
+filtered_data.csv
+.gemini/
+
+# Knowledge bases and extracted source material
+**/kb/
+**/inbox/
+**/extracted/
+
+# World model artifacts
+core/learning/world_embedding/experience_log.jsonl
+core/learning/world_embedding/eval_reports/
+core/learning/world_embedding/failures/
+core/learning/world_embedding/models/*.pkl
+core/learning/world_embedding/models/*.npz
+core/learning/world_embedding/models/*.pt
+
+# Generated caches and local envs
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Generated evaluation outputs
+**/eval/results_*.jsonl
