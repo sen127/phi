@@ -15,14 +15,14 @@ from benchmark_data import get_benchmarks
 
 def run_eval(mode="auto", limit=None, output_path=None):
     if output_path is None:
-        output_path = f"core/evals/standard_benchmarks/results/phoenix_{mode}_results.jsonl"
+        output_path = f"core/evals/standard_benchmarks/results/phi_{mode}_results.jsonl"
     
     benchmarks = get_benchmarks(limit)
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     
     with open(output_path, 'w') as f:
         for b_name, questions in benchmarks.items():
-            print(f"Running Phoenix mode={mode} eval on {b_name}...")
+            print(f"Running Phi mode={mode} eval on {b_name}...")
             for q in questions:
                 # Add MCQ instruction if needed
                 query = q["query"]
@@ -51,8 +51,8 @@ def run_eval(mode="auto", limit=None, output_path=None):
                     "question_id": q["id"],
                     "prompt": query,
                     "expected_answer": q["expected_answer"],
-                    f"phoenix_{mode}_answer": raw_ans,
-                    f"phoenix_{mode}_trace": {
+                    f"phi_{mode}_answer": raw_ans,
+                    f"phi_{mode}_trace": {
                         "route_decision": result_data.get("route_decision"),
                         "tool_used": result_data.get("tool_used"),
                         "sources": result_data.get("sources"),

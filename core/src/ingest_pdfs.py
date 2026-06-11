@@ -31,13 +31,13 @@ CHUNK_SIZE_CHARS = 1200
 CHUNK_OVERLAP_CHARS = 200
 
 
-def get_phoenix_root() -> Path:
-    """Resolve Phoenix root by walking up from this file."""
+def get_phi_root() -> Path:
+    """Resolve Phi root by walking up from this file."""
     here = Path(__file__).resolve()
     for parent in [here.parent] + list(here.parents):
         if (parent / "core").is_dir() and (parent / "eng-copilot").is_dir():
             return parent
-    raise RuntimeError("Could not locate Phoenix root (expected folders: core/ and eng-copilot/).")
+    raise RuntimeError("Could not locate Phi root (expected folders: core/ and eng-copilot/).")
 
 
 def calculate_file_hash(file_path):
@@ -182,7 +182,7 @@ def chunk_text(text: str, chunk_size: int = CHUNK_SIZE_CHARS, overlap: int = CHU
 def ingest_pdf(copilot_name: str, file_path: str, run_id: str, con) -> None:
     """Ingest a single PDF file into the database and the copilot KB."""
     try:
-        phoenix_root = get_phoenix_root()
+        phi_root = get_phi_root()
         current_time = datetime.datetime.now()
 
         file_stats = os.stat(file_path)
@@ -238,7 +238,7 @@ def ingest_pdf(copilot_name: str, file_path: str, run_id: str, con) -> None:
             return
 
         # Save extracted text to KB (create-only, never overwrite)
-        copilot_root = phoenix_root / f"{copilot_name}-copilot"
+        copilot_root = phi_root / f"{copilot_name}-copilot"
         kb_extracted_dir = copilot_root / "kb" / "extracted"
         kb_extracted_dir.mkdir(parents=True, exist_ok=True)
         kb_extracted_file_path = kb_extracted_dir / f"{file_title}__sha256_{sha8}.md"
@@ -291,7 +291,7 @@ def ingest_pdf(copilot_name: str, file_path: str, run_id: str, con) -> None:
 def ingest_epub(copilot_name: str, file_path: str, run_id: str, con) -> None:
     """Ingest an EPUB (.epub file or expanded .epub directory) into the database and the copilot KB."""
     try:
-        phoenix_root = get_phoenix_root()
+        phi_root = get_phi_root()
         current_time = datetime.datetime.now()
 
         p = Path(file_path)
@@ -355,7 +355,7 @@ def ingest_epub(copilot_name: str, file_path: str, run_id: str, con) -> None:
             return
 
         # Save extracted text to KB (create-only)
-        copilot_root = phoenix_root / f"{copilot_name}-copilot"
+        copilot_root = phi_root / f"{copilot_name}-copilot"
         kb_extracted_dir = copilot_root / "kb" / "extracted"
         kb_extracted_dir.mkdir(parents=True, exist_ok=True)
         kb_extracted_file_path = kb_extracted_dir / f"{title}__sha256_{sha8}.md"
@@ -424,10 +424,10 @@ def main():
             con.execute("INSERT INTO ingest_runs VALUES (?, ?, ?, ?, ?)",
                         (run_id, started_at, None, "running", ingest_notes))
             
-            phoenix_root = get_phoenix_root()
+            phi_root = get_phi_root()
 
             for copilot_prefix, folder_name in COPILOT_FOLDERS.items():
-                inbox_dir = phoenix_root / folder_name / "inbox"
+                inbox_dir = phi_root / folder_name / "inbox"
 
                 if not inbox_dir.exists():
                     print(f"Inbox path not found: {inbox_dir}. Skipping.")

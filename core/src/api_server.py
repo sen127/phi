@@ -9,7 +9,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from ask_phi import query_phi
 
-app = FastAPI(title="Phoenix API")
+app = FastAPI(title="Phi API")
 
 PHOENIX_API_KEY = os.getenv("PHOENIX_API_KEY")
 

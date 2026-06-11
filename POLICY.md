@@ -29,7 +29,7 @@ Non-negotiable rules
 - For any write action, Bhim must explicitly authorize the exact file path and the exact command.
 
 6) Proof before and after
-- Before any allowed change inside Phoenix, run:
+- Before any allowed change inside Phi, run:
   - ls -la <target>
   - du -sh <target>
 - After change, run the same commands again.

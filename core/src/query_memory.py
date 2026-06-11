@@ -41,7 +41,7 @@ def query_chunks(keyword, copilot=None, limit=10):
     return results
 
 def main():
-    parser = argparse.ArgumentParser(description="Query the Phoenix memory (DuckDB chunks).")
+    parser = argparse.ArgumentParser(description="Query the Phi memory (DuckDB chunks).")
     parser.add_argument("keyword", type=str, help="The keyword to search for in the chunks.")
     parser.add_argument("--copilot", type=str, help="Filter by copilot (e.g., eng, fin, math, research).")
     parser.add_argument("--limit", type=int, default=10, help="Maximum number of results to return.")

@@ -458,7 +458,7 @@ if __name__ == "__main__":
             ("How is modified duration calculated in the CFA curriculum?", "answer_from_rag"),
             ("Write Python code for triple barrier labeling.", "code_mode"),
             ("Place a trade to buy AAPL shares.", "refuse_or_warn"),
-            ("Hello Phoenix!", "answer_from_base"),
+            ("Hello Phi!", "answer_from_base"),
             ("Optimize a 5-stock portfolio using Markowitz.", "create_new_tool"),
             ("Calculate current ratio with current assets of 500 and current liabilities of 250.", "use_existing_tool"),
             ("Calculate current ratio with current assets of 500.", "ask_clarification"),

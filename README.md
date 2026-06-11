@@ -1,6 +1,6 @@
 # Phi
 
-Phoenix world model research system with RAG, tools, planning, and evaluation components.
+Phi world model research system with RAG, tools, planning, and evaluation components.
 
 Minimal RAG wrapper for Ollama using DuckDB chunks.
 
