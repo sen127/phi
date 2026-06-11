@@ -2,7 +2,7 @@
 set -euo pipefail
 if [ "$#" -lt 1 ]; then echo "Usage: trash <path> ..."; exit 2; fi
 
-PHX="$HOME/code_with_bhim/Phoenix"
+PHX="$HOME/code_with_bhim/phi"
 for p in "$@"; do
   # Expand to absolute path
   abs_path=$(cd "$(dirname "$p")" && pwd)/$(basename "$p")

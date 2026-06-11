@@ -1,7 +1,7 @@
 import duckdb
 import os
 
-DATABASE_PATH = "core/db/phoenix.duckdb"
+DATABASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'db', 'phi.duckdb')
 
 def get_db_connection(read_only=False):
     """Establishes and returns a connection to the DuckDB database."""

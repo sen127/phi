@@ -1,6 +1,9 @@
 import json
+import os
 
-# Small representative subsets of standard benchmarks
+DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+
+# Fallback subsets if data files are missing
 BENCHMARKS = {
     "arc_challenge": [
         {"id": "arc_001", "query": "Which property of a mineral can be determined by scratching it with a fingernail? (A) luster (B) hardness (C) color (D) streak", "expected_answer": "B"},
@@ -32,11 +35,49 @@ BENCHMARKS = {
     ]
 }
 
+def load_local_benchmark(name):
+    path = os.path.join(DATA_DIR, f"{name}.jsonl")
+    if os.path.exists(path):
+        data = []
+        with open(path, 'r') as f:
+            for line in f:
+                if line.strip():
+                    item = json.loads(line)
+                    # Standardize schema for evaluation runner
+                    if "expected_answer" not in item and "answer" in item:
+                        item["expected_answer"] = item["answer"]
+                    data.append(item)
+        return data
+    return None
+
 def get_benchmarks(limit=None):
+    loaded = {}
+    for name in BENCHMARKS.keys():
+        local_data = load_local_benchmark(name)
+        if local_data:
+            loaded[name] = local_data
+        else:
+            loaded[name] = BENCHMARKS[name]
+            
     if limit is None:
-        return BENCHMARKS
+        return loaded
     
     limited = {}
-    for name, data in BENCHMARKS.items():
-        limited[name] = data[:limit]
+    for name, data in loaded.items():
+        if limit == "all":
+            limited[name] = data
+        else:
+            limited[name] = data[:int(limit)]
     return limited
+
+def get_availability():
+    report = {}
+    for name in BENCHMARKS.keys():
+        path = os.path.join(DATA_DIR, f"{name}.jsonl")
+        report[name] = {
+            "path": path,
+            "exists": os.path.exists(path),
+            "fallback_count": len(BENCHMARKS[name]),
+            "local_count": len(load_local_benchmark(name)) if os.path.exists(path) else 0
+        }
+    return report

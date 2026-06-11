@@ -46,7 +46,7 @@ async def health():
         
     return {
         "status": "ok",
-        "service": "phoenix-api",
+        "service": "phi-world-api",
         "ollama_reachable": ollama_reachable
     }
 

@@ -1,0 +1,8 @@
+{
+  "learning_mode": "manual",
+  "auto_train_after_eval": false,
+  "max_epochs": 1000,
+  "learning_rate": 0.05,
+  "promotion_threshold_delta": 0.0,
+  "active_world_model_version": "v010"
+}

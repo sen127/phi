@@ -1,2 +1,106 @@
-#!/usr/bin/env bash
-ollama run phi "$@"
+#!/usr/bin/env python3
+import subprocess
+import sys
+import os
+import json
+
+# Add core/src to path
+src_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'core', 'src')
+sys.path.append(src_path)
+
+def run_phi():
+    current_mode = "world"
+    debug_mode = False
+    
+    print("=== Phi World Interactive CLI ===")
+    print("Type /help for commands or /exit to quit.\n")
+    
+    while True:
+        try:
+            query = input(f"phi [{current_mode}]> ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print("\nGoodbye.")
+            break
+            
+        if not query:
+            continue
+            
+        # Command Handling
+        if query.startswith("/"):
+            cmd_parts = query.split()
+            cmd = cmd_parts[0].lower()
+            
+            if cmd in ["/exit", "/bye"]:
+                print("Goodbye.")
+                break
+            elif cmd == "/help":
+                print("\nCommands:")
+                print("  /exit, /bye       - Quit the session")
+                print("  /debug on/off     - Toggle trace information")
+                print("  /mode <mode>      - Change operating mode (world, auto, explain, code)")
+                print("  /help             - Show this help\n")
+                continue
+            elif cmd == "/debug":
+                if len(cmd_parts) > 1:
+                    if cmd_parts[1].lower() == "on":
+                        debug_mode = True
+                        print("Debug traces ON.")
+                    elif cmd_parts[1].lower() == "off":
+                        debug_mode = False
+                        print("Debug traces OFF.")
+                continue
+            elif cmd == "/mode":
+                if len(cmd_parts) > 1:
+                    new_mode = cmd_parts[1].lower()
+                    if new_mode in ["world", "auto", "explain", "code", "compute"]:
+                        current_mode = new_mode
+                        print(f"Mode set to: {current_mode}")
+                    else:
+                        print(f"Invalid mode: {new_mode}")
+                continue
+            else:
+                print(f"Unknown command: {cmd}")
+                continue
+
+        # Execute Query
+        # Construct command for ask_phi.py
+        cmd_args = [
+            "python3", 
+            os.path.join(src_path, "ask_phi.py"),
+            "--mode", current_mode,
+            "--copilot", "fin",
+            "--retrieval", "hybrid",
+            "--query", query
+        ]
+        
+        try:
+            process = subprocess.run(cmd_args, capture_output=True, text=True)
+            output = process.stdout.strip()
+            
+            if debug_mode:
+                # If debug is on, we just show everything (traces are prepended in ask_phi.py)
+                print(f"\n{output}\n")
+            else:
+                # If debug is off, we strip the trace blocks
+                clean_ans = output
+                if "--- WORLD CONTROLLER TRACE ---" in clean_ans:
+                     clean_ans = clean_ans.split("------------------\n\n")[-1]
+                elif "--- PLAN TRACE ---" in clean_ans:
+                     clean_ans = clean_ans.split("------------------\n\n")[-1]
+                
+                # Also strip tool trace if present
+                if "--- TOOL TRACE ---" in clean_ans:
+                     parts = clean_ans.split("------------------\n\n")
+                     # Usually [tool_trace, rest] or [planner_trace, tool_trace, rest]
+                     clean_ans = parts[-1]
+                
+                print(f"\n{clean_ans}\n")
+                
+            if process.returncode != 0:
+                print(f"Error: {process.stderr}")
+                
+        except Exception as e:
+            print(f"Failed to execute: {str(e)}")
+
+if __name__ == "__main__":
+    run_phi()

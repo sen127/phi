@@ -1,15 +1,15 @@
-# PHOENIX OPERATING POLICY
+# PHI OPERATING POLICY
 
 Scope
 - This policy governs any assistant or tool operating on this machine.
-- Allowed working directory is ONLY: ~/code_with_bhim/Phoenix
+- Allowed working directory is ONLY: ~/code_with_bhim/phi
 
 Non-negotiable rules
 1) Location lock
 - Always start by running:
-  - cd ~/code_with_bhim/Phoenix
+  - cd ~/code_with_bhim/phi
   - pwd
-- Do not create, edit, move, or write files outside ~/code_with_bhim/Phoenix.
+- Do not create, edit, move, or write files outside ~/code_with_bhim/phi.
 
 2) No permanent deletion
 - Never run: rm, rm -r, rm -rf, rmdir, unlink.

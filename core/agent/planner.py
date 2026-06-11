@@ -21,7 +21,7 @@ def get_planner_prompt(query: str, registry: Dict[str, Any], retry_msg: Optional
     if retry_msg:
         retry_instruction = f"\n\nPREVIOUS ATTEMPT FAILED: {retry_msg}\nFIX YOUR JSON OUTPUT. ONLY RETURN THE JSON OBJECT."
 
-    return f"""You are the Phoenix Planner. Route the query to the best action.
+    return f"""You are the Phi Planner. Route the query to the best action.
 YOUR OUTPUT MUST BE A SINGLE VALID JSON OBJECT. NO PREAMBLE. NO POSTAMBLE. NO TALK.{retry_instruction}
 
 AVAILABLE TRUSTED TOOLS:

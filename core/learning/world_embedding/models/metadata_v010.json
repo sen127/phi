@@ -1,0 +1,16 @@
+{
+  "version": "v010",
+  "created_at": "2026-06-10T16:09:42.366451",
+  "training_examples_count": 708,
+  "benchmark_accuracy": 0.6864406779661016,
+  "per_action_accuracy": {
+    "answer_from_rag": 0.6216216216216216,
+    "answer_from_base": 0.6153846153846154,
+    "use_existing_tool": 0.9,
+    "create_new_tool": 0.5,
+    "ask_clarification": 0.5555555555555556,
+    "code_mode": 0.9375,
+    "refuse_or_warn": 0.8333333333333334
+  },
+  "notes": "Hard-negative augmented"
+}

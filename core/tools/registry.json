@@ -35,7 +35,7 @@
     {
       "tool_name": "auto_tool",
       "version": "1.0",
-      "description": "Automatically identified tool for: A company has a current ratio of 2.0. If it uses c",
+      "description": "Automatically identified tool for: Darrell and Allen's ages are in the ratio of 7:11.",
       "input_schema": {},
       "output_schema": "dict",
       "status": "approved",

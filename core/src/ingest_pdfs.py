@@ -147,7 +147,7 @@ def extract_text_from_epub_file(epub_path: str) -> list[tuple[str, str]] | None:
         return None
 
     try:
-        with tempfile.TemporaryDirectory(prefix='phoenix_epub_') as td:
+        with tempfile.TemporaryDirectory(prefix='phi_epub_') as td:
             with zipfile.ZipFile(str(p), 'r') as z:
                 z.extractall(td)
             return extract_text_from_epub_dir(td)
@@ -464,4 +464,4 @@ def main():
                         (ended_at, ingest_status, ingest_notes, run_id))
 
 if __name__ == "__main__":
-    main()
+    main()in()

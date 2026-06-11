@@ -1,0 +1,10 @@
+{
+  "project_name": "Phi",
+  "system_name": "Phi",
+  "world_system_name": "Phi World",
+  "cli_command": "phi",
+  "base_model": "qwen2.5-coder:7b",
+  "default_mode": "world",
+  "description": "Local AI system with RAG, tools, planner fallback, world controller, learning, experience logging, and evaluation layers.",
+  "deprecated_names": ["Phoenix"]
+}

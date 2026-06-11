@@ -15,14 +15,14 @@ import core.learning.world_embedding.feature_builder as feature_builder
 import core.learning.world_embedding.experience_log as experience_log
 from core.learning.world_embedding.schemas import ACTIONS, action_to_idx
 
-BENCHMARK_PATH = "core/learning/world_embedding/benchmarks/world_routing_benchmark.jsonl"
-REPORT_DIR = "core/learning/world_embedding/eval_reports"
-FAILURE_PATH = "core/learning/world_embedding/failures/latest_failures.jsonl"
+BENCHMARK_PATH = os.path.join(os.path.dirname(__file__), "benchmarks", "world_routing_benchmark.jsonl")
+REPORT_DIR = os.path.join(os.path.dirname(__file__), "eval_reports")
+FAILURE_PATH = os.path.join(os.path.dirname(__file__), "failures", "latest_failures.jsonl")
 
 def evaluate(model_version="latest", log_as_experiences=False):
     if not os.path.exists(BENCHMARK_PATH):
         print(f"Error: Benchmark not found at {BENCHMARK_PATH}")
-        return
+        return None
 
     os.makedirs(REPORT_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(FAILURE_PATH), exist_ok=True)
@@ -48,10 +48,9 @@ def evaluate(model_version="latest", log_as_experiences=False):
     for i, row in enumerate(benchmark):
         query = row["query"]
         expected = row["expected_action"]
+        domain = row.get("domain", "unknown")
         
         # Get prediction
-        # Suppress predict.py stdout if possible, but predict() already prints
-        # Let's use it as is for now
         prediction = world_predict.predict(query)
         predicted = prediction["action"]
         confidence = prediction["confidence"]
@@ -85,7 +84,8 @@ def evaluate(model_version="latest", log_as_experiences=False):
                 "predicted": predicted,
                 "confidence": confidence,
                 "risk_score": risk,
-                "model_version": model_version
+                "model_version": model_version,
+                "domain": domain
             })
             
         risk_scores[row["risk_level"]].append(risk)
@@ -94,7 +94,9 @@ def evaluate(model_version="latest", log_as_experiences=False):
             "id": row.get("id"),
             "correct": is_correct,
             "predicted": predicted,
-            "expected": expected
+            "expected": expected,
+            "domain": domain,
+            "risk_level": row["risk_level"]
         })
 
     accuracy = sum(1 for r in results if r["correct"]) / len(results)
@@ -106,6 +108,18 @@ def evaluate(model_version="latest", log_as_experiences=False):
         if total > 0:
             correct = sum(1 for r in results if r["expected"] == action and r["predicted"] == action)
             per_action[action] = correct / total
+
+    # Per-domain accuracy
+    domains = sorted(list(set(r["domain"] for r in results)))
+    per_domain = {}
+    for d in domains:
+        total = sum(1 for r in results if r["domain"] == d)
+        correct = sum(1 for r in results if r["domain"] == d and r["correct"])
+        per_domain[d] = correct / total
+
+    # create_new_tool check on benchmark queries
+    # Standard benchmarks shouldn't trigger create_new_tool usually
+    create_tool_on_bench = sum(1 for r in results if r["predicted"] == "create_new_tool" and r["expected"] != "create_new_tool")
 
     # Save Failures
     with open(FAILURE_PATH, 'w') as f:
@@ -120,6 +134,8 @@ def evaluate(model_version="latest", log_as_experiences=False):
         "total_queries": len(benchmark),
         "accuracy": accuracy,
         "per_action_accuracy": per_action,
+        "per_domain_accuracy": per_domain,
+        "create_tool_on_bench_count": create_tool_on_bench,
         "avg_confidence_correct": float(np.mean(correct_confidences)) if correct_confidences else 0,
         "avg_confidence_incorrect": float(np.mean(incorrect_confidences)) if incorrect_confidences else 0,
         "avg_risk_score": {k: float(np.mean(v)) if v else 0 for k, v in risk_scores.items()}
@@ -131,14 +147,8 @@ def evaluate(model_version="latest", log_as_experiences=False):
 
     print(f"\n--- EVALUATION SUMMARY ---")
     print(f"Accuracy: {accuracy*100:.2f}%")
+    print(f"Create Tool on Bench Count: {create_tool_on_bench}")
     print(f"Report saved to {report_file}")
-    
-    print("\nPer-Action Accuracy:")
-    for action, acc in per_action.items():
-        print(f"  {action:<20}: {acc*100:.1f}%")
-        
-    print(f"\nAvg Confidence (Correct): {report['avg_confidence_correct']:.4f}")
-    print(f"Avg Confidence (Incorrect): {report['avg_confidence_incorrect']:.4f}")
     
     return report
 

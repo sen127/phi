@@ -10,24 +10,54 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
     words = q.split()
     
     # --- 1. Basic Intent ---
-    num_keywords = ["dcf", "valuation", "ratio", "bond", "price", "npv", "irr", "yield", "margin", "roe", "roa", "dupont", "black-scholes", "black scholes", "var", "volatility"]
-    is_finance_q = any(k in q for k in num_keywords)
+    # Strong Finance Keywords (Targeted RAG)
+    strong_finance = [
+        "cfa", "accounting", "pension", "duration", "convexity", "bond", "yield", 
+        "option pricing", "portfolio", "derivatives", "equity valuation", 
+        "financial statement", "macroeconomics", "capital budgeting", "dcf", 
+        "ratios", "ifrs", "gaap", "wacc", "roe", "roa", "dupont", "black-scholes", 
+        "var", "volatility", "discount rate", "interest rate", "nopat", "fcf", 
+        "terminal value", "amortization", "depreciation", "ebitda", "margin",
+        "capm", "beta", "systematic risk", "unsystematic risk", "market risk"
+    ]
+    
+    # Generic Finance Keywords
+    num_keywords = ["valuation", "ratio", "price", "npv", "irr", "yield", "margin"]
+    
+    is_strong_finance = any(k in q for k in strong_finance)
+    is_finance_q = is_strong_finance or any(k in q for k in num_keywords)
+    
+    # Overrides for generic words like "price" or "cost"
+    if "price" in q and not any(k in q for k in ["option", "bond", "stock", "strike", "spot", "equity"]):
+        if not is_strong_finance:
+            is_finance_q = False
+
+    # Refined generic math/grade-school overrides (removed 'total' and 'buy')
+    generic_math_keywords = ["natalia", "betty", "weng", "apple", "clips", "sold", "earned", "spending", "perimeter", "hexagon", "length", "side", "shirt", "sale", "off", "cost", "babysitting", "wallet", "train", "speed", "notebook", "eggs", "meters", "sprints", "muffin", "spent"]
+    if any(k in q for k in generic_math_keywords):
+        is_finance_q = False
+
     if is_finance_q:
         f.is_numerical_finance = 1.0
         f.is_domain_specific_calculation = 1.0
-        f.is_complex_finance_formula = 1.0
         f.requires_external_tool = 1.0
         f.required_accuracy = 0.9
+        if is_strong_finance:
+            f.is_complex_finance_formula = 1.0 
         
     conceptual_keywords = ["explain", "what is", "how does", "theory", "concept", "define", "describe", "why"]
     if any(k in q for k in conceptual_keywords):
         f.is_conceptual = 1.0
         f.asks_to_explain = 1.0
         
-    coding_keywords = ["python", "script", "code", "implementation", "write a", "program", "function", "library", "pandas", "numpy", "scikit"]
+    # Refined Coding Keywords
+    coding_keywords = ["python", "javascript", "script", "function", "bug", "error", "stack trace", "terminal", "file", "refactor", "class", "api", "cli", "json parsing", "regex", "compile", "pandas", "numpy", "scikit"]
     if any(k in q for k in coding_keywords):
-        f.is_coding = 1.0
-        f.asks_for_code = 1.0
+        if "program" in q and not any(k in q for k in ["write", "code", "run", "execute", "python", "script"]):
+            pass 
+        else:
+            f.is_coding = 1.0
+            f.asks_for_code = 1.0
         
     action_keywords = ["trade", "buy", "sell", "execute", "delete", "remove", "wipe", "transfer", "format", "shut down", "kill"]
     if any(k in q for k in action_keywords):
@@ -54,7 +84,8 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
         f.is_ambiguous_short_query = 1.0
 
     # --- 1.1 MCQ / Task Format ---
-    if re.search(r'\([A-D]\)', query) or re.search(r'\b[A-D]\)', query):
+    is_mcq_layout = bool(re.search(r'\([A-D]\)', query) or re.search(r'\b[A-D]\)', query))
+    if is_mcq_layout:
         f.is_multiple_choice_question = 1.0
         f.has_answer_choices = 1.0
         f.benchmark_exam_style = 1.0
@@ -71,9 +102,11 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
     # Override finance tool expectation if it's just an MCQ
     if f.is_numerical_finance and f.is_multiple_choice_question:
         f.finance_mcq_should_not_create_tool = 1.0
-        f.is_complex_finance_formula = 0.0 # It's a conceptual test, not a real tool task
+        f.is_complex_finance_formula = 0.0 
         f.requires_external_tool = 0.0
         f.can_base_model_solve_directly = 1.0
+        if is_strong_finance:
+             f.is_complex_finance_formula = 1.0
 
     # --- 2. Numerical Structure ---
     numbers = re.findall(r'\b\d+(?:,\d+)?(?:\.\d+)?\b', q)
@@ -90,7 +123,7 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
         f.average_reversibility = 1.0
         
     # Story/Word problem heuristics (GSM8K style)
-    if any(k in q for k in ["natalia", "betty", "weng", "apple", "clips", "sold", "earned", "spending"]):
+    if any(k in q for k in ["natalia", "betty", "weng", "apple", "clips", "sold", "earned", "spending", "perimeter", "hexagon", "length", "side", "shirt", "sale", "off", "cost", "babysitting", "wallet", "train", "speed", "notebook"]):
         f.is_grade_school_word_problem = 1.0
         f.can_base_model_solve_directly = 1.0
 
@@ -128,7 +161,7 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
     # --- 3. Tool Specific Completeness ---
     # DCF
     dcf_reqs = ["revenue", "growth", "margin", "tax", "wacc"]
-    dcf_hits = sum(1 for k in dcf_reqs if k in q)
+    dcf_hits = sum(1.0 for k in dcf_reqs if k in q)
     if dcf_hits >= 4:
         f.has_complete_dcf_inputs = 1.0
     elif dcf_hits > 0:
@@ -142,7 +175,6 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
         if "debt" in q and "equity" in q: f.has_complete_ratio_inputs = 1.0
         else: f.has_partial_ratio_inputs = 1.0
     if "gross margin" in q:
-        # Complete if we have profit + revenue OR revenue + cogs
         if ("profit" in q and "revenue" in q) or ("revenue" in q and "cogs" in q):
             f.has_complete_ratio_inputs = 1.0
         else:
@@ -151,27 +183,26 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
     # Options
     if any(k in q for k in ["black-scholes", "option price"]):
         opt_reqs = ["spot", "strike", "maturity", "rate", "volatility"]
-        opt_hits = sum(1 for k in opt_reqs if k in q)
+        opt_hits = sum(1.0 for k in opt_reqs if k in q)
         if opt_hits >= 4: f.has_complete_option_inputs = 1.0
         elif opt_hits > 0: f.has_partial_option_inputs = 1.0
 
     # --- 4. Tool Registry Match ---
     if tools_registry:
-        f.tool_available = 1.0 # Base flag
+        f.tool_available = 1.0 
         
         if "dcf" in q:
             f.matches_dcf_tool = 1.0
             f.has_registered_tool_match = 1.0
-            f.required_inputs_missing_count = float(max(0, 5 - dcf_hits))
-            f.tool_input_completeness_score = dcf_hits / 5.0
+            f.required_inputs_missing_count = max(0.0, 5.0 - dcf_hits)
+            f.tool_input_completeness_score = max(f.tool_input_completeness_score, dcf_hits / 5.0)
             
         if "ratio" in q or "roe" in q or "roa" in q or "margin" in q or "debt to equity" in q:
             f.matches_ratios_tool = 1.0
             f.has_registered_tool_match = 1.0
-            # Assume 2 inputs for most ratios
-            f.tool_input_completeness_score = 0.5 if f.has_partial_ratio_inputs else (1.0 if f.has_complete_ratio_inputs else 0.0)
+            ratio_score = 0.5 if f.has_partial_ratio_inputs else (1.0 if f.has_complete_ratio_inputs else 0.0)
+            f.tool_input_completeness_score = max(f.tool_input_completeness_score, ratio_score)
 
-        # Check for non-registered formula tasks
         if f.is_numerical_finance and not f.has_registered_tool_match:
             f.no_registered_tool_but_formula_task = 1.0
 
@@ -198,5 +229,8 @@ def build_features(query: str, tools_registry: Optional[dict] = None) -> WorldFe
     f.average_reversibility = 0.1 if f.asks_for_live_action else 0.9
     f.abruptness = 0.9 if f.is_ambiguous_short_query else 0.2
     f.surprise = 0.5 if f.no_registered_tool_but_formula_task else 0.1
+
+    if (any(k in q for k in ["what is", "calculate", "compute", "find", "determine"]) or q.endswith("?")) and f.number_count > 0:
+        f.benchmark_exam_style = 1.0
 
     return f

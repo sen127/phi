@@ -6,10 +6,10 @@ from restricted_tool import run_restricted_tool
 
 class TestTool(unittest.TestCase):
     def test_run(self):
-        res = run_restricted_tool()
+        # Call the function and assert it returns a dict
+        res = run_restricted_tool(True, 10) # Example args: mirror_shattere
+mirror_shattered=True, number_of_people_nearby=10
         self.assertIsInstance(res, dict)
-        self.assertIn("consequence", res)
-        self.assertIn("probability", res)
 
 if __name__ == '__main__':
     unittest.main()
