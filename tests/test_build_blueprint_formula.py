@@ -82,28 +82,42 @@ def test_no_formula_keeps_section_disabled(base_test_config, mock_dependencies):
         assert context.blueprint.formula_requirements == []
 
 def test_unsupported_formula_is_not_invented(base_test_config, mock_dependencies):
-    """Proves: formula keywords not found in evidence are not included."""
+    """Proves: calculation objectives without named formula evidence fail closed."""
     stage = BuildBlueprintStage()
     context = PipelineContext(course_config=base_test_config)
     context.subject_id = "math"
     context.module_id = "lm_01"
     context.objective_id = "los_01"
-    context.curriculum_node = {"statement": "calculate returns", "learning_module_title": "Quantitative Methods"}
+    context.curriculum_node = {
+        "statement": "calculate returns",
+        "learning_module_title": "Quantitative Methods",
+    }
     context.evidence_strength = "strong"
-    context.evidence_metadata = [{"evidence_chunk_ids": ["c1"], "evidence_document_ids": [1]}]
-    
-    # Evidence has notation but no specific name match for our pattern list
-    mock_chunk_details = [
-        {"chunk_id": "c1", "doc_id": 1, "text": "Returns calculation involves x = a + b", "title": "Math"}
+    context.evidence_metadata = [
+        {"evidence_chunk_ids": ["c1"], "evidence_document_ids": [1]}
     ]
-    
-    with patch("curriculum_builder.stages.build_blueprint.fetch_evidence_chunk_details", return_value=mock_chunk_details):
-        res = stage.execute(context, mock_dependencies)
-        assert res.success is True
-        # Section enabled due to notation + calculate verb
-        assert context.blueprint.lesson_blueprint["formula_section_required"] is True
-        assert context.blueprint.formula_requirements == []
 
+    # Generic notation is not sufficient evidence for a named instructional formula.
+    mock_chunk_details = [
+        {
+            "chunk_id": "c1",
+            "doc_id": 1,
+            "text": "Returns calculation involves x = a + b",
+            "title": "Math",
+        }
+    ]
+
+    with patch(
+        "curriculum_builder.stages.build_blueprint.fetch_evidence_chunk_details",
+        return_value=mock_chunk_details,
+    ):
+        res = stage.execute(context, mock_dependencies)
+
+        assert res.success is False
+        assert res.status == StageStatus.UNRESOLVED
+        assert res.failure_category == FailureCategory.INSUFFICIENT_EVIDENCE
+        assert res.unresolved_reason == "MISSING_FORMULA_EVIDENCE"
+        assert context.blueprint is None
 
 def test_contradiction_rejection(base_test_config, mock_dependencies):
     """Proves: externally inconsistent blueprint is rejected (though builder now prevents it)."""

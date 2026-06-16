@@ -90,7 +90,7 @@ class SkillType(enum.Enum):
     MIXED = "MIXED"
     UNKNOWN = "UNKNOWN"
 
-class FormulaDecision(enum.Enum):
+class FormulaDecision(str, enum.Enum):
     """Four-case enum encoding the formula instruction decision.
 
     Invariants (enforced in build_blueprint.py):

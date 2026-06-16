@@ -736,7 +736,16 @@ def test_repair_restores_missing_required_concepts(test_context):
         ],
         "activities": [
             {"activity_type": "concept_explanation", "title": "Intuition on means", "content": "Arithmetic mean is for single period, geometric is for multiperiod return."}
-        ]
+        ],
+        "metadata": {
+            "evidence_chunk_ids": ["chunk_01"],
+            "evidence_source_ids": ["1"],
+            "claim_to_evidence_mappings": {
+                "arithmetic mean": ["chunk_01"],
+                "geometric mean": ["chunk_01"],
+                "holding period return": ["chunk_01"]
+            }
+        }
     }
     mock_provider.generate.return_value = mock_response
     mock_store = MagicMock()
@@ -755,9 +764,13 @@ def test_repair_restores_missing_required_concepts(test_context):
     test_context.blueprint.core_concepts = ["arithmetic mean", "geometric mean", "holding period return"]
     test_context.blueprint.recommended_instruction_sequence = ["explain intuition"]
     
-    res = stage.execute(test_context, deps)
+    with patch(
+        "curriculum_builder.stages.review_lesson.perform_lesson_review",
+        return_value=(True, [], {"passed": True}),
+    ):
+        res = stage.execute(test_context, deps)
     assert res.success is True
-    assert res.status == StageStatus.VALIDATED
+    assert res.status == StageStatus.GENERATED
 
 
 def test_repair_removes_off_objective_concepts(test_context):
@@ -825,7 +838,16 @@ def test_repaired_lesson_keeps_traceability(test_context):
         ],
         "activities": [
             {"activity_type": "concept_explanation", "title": "Intuition", "content": "Some clean content."}
-        ]
+        ],
+        "metadata": {
+            "evidence_chunk_ids": ["chunk_01"],
+            "evidence_source_ids": ["1"],
+            "claim_to_evidence_mappings": {
+                "arithmetic mean": ["chunk_01"],
+                "geometric mean": ["chunk_01"],
+                "holding period return": ["chunk_01"]
+            }
+        }
     }
     mock_provider.generate.return_value = mock_response
     mock_store = MagicMock()
@@ -844,7 +866,11 @@ def test_repaired_lesson_keeps_traceability(test_context):
     test_context.blueprint.core_concepts = ["arithmetic mean", "geometric mean", "holding period return"]
     test_context.blueprint.recommended_instruction_sequence = ["explain intuition"]
     
-    res = stage.execute(test_context, deps)
+    with patch(
+        "curriculum_builder.stages.review_lesson.perform_lesson_review",
+        return_value=(True, [], {"passed": True}),
+    ):
+        res = stage.execute(test_context, deps)
     assert res.success is True
     
     repaired = test_context.lesson_artifact
@@ -913,7 +939,8 @@ def test_repair_result_is_fully_revalidated(test_context):
     
     res = stage.execute(test_context, deps)
     assert res.success is False
-    assert res.status == StageStatus.FAILED
+    assert res.status == StageStatus.REPAIR_REQUIRED
+    assert res.requires_repair is True
 
 
 def test_unresolved_repair_removes_and_blocks(test_context):
@@ -930,7 +957,14 @@ def test_unresolved_repair_removes_and_blocks(test_context):
         ],
         "activities": [
             {"activity_type": "concept_explanation", "title": "Intuition", "content": "Some clean content."}
-        ]
+        ],
+        "metadata": {
+            "evidence_chunk_ids": ["chunk_01"],
+            "evidence_source_ids": ["1"],
+            "claim_to_evidence_mappings": {
+                "arithmetic mean": ["chunk_01"]
+            }
+        }
     }
     mock_provider.generate.return_value = mock_response
     mock_store = MagicMock()
@@ -948,9 +982,19 @@ def test_unresolved_repair_removes_and_blocks(test_context):
     test_context.blueprint.core_concepts = ["arithmetic mean", "geometric mean"]
     test_context.blueprint.recommended_instruction_sequence = ["define the concept"]
     
-    res = stage.execute(test_context, deps)
+    remaining_issue = ValidationIssue(
+        "LESSON_REQUIRED_CONCEPT_MISSING",
+        "Required concept is still missing.",
+        ValidationSeverity.ERROR,
+    )
+    with patch(
+        "curriculum_builder.stages.review_lesson.perform_lesson_review",
+        return_value=(False, [remaining_issue], {"passed": False}),
+    ):
+        res = stage.execute(test_context, deps)
     assert res.success is False
-    assert res.status == StageStatus.FAILED
+    assert res.status == StageStatus.REPAIR_REQUIRED
+    assert res.requires_repair is True
     
     # Original lesson is preserved in context
     assert test_context.lesson_artifact == OBSERVED_FAILED_LESSON

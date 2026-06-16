@@ -3,6 +3,7 @@ import json
 import re
 import hashlib
 import dataclasses
+from enum import Enum
 from typing import Dict, List, Any, Optional
 
 from ..enums import StageName, StageStatus, FailureCategory, SkillType
@@ -23,6 +24,20 @@ VERB_TO_SKILL = {
     "evaluate": SkillType.EVALUATION,
     "identify": SkillType.IDENTIFICATION,
 }
+
+
+def to_json_safe(value: Any) -> Any:
+    """Recursively convert dataclass output into JSON-serializable primitives."""
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, dict):
+        return {key: to_json_safe(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [to_json_safe(item) for item in value]
+    if isinstance(value, tuple):
+        return [to_json_safe(item) for item in value]
+    return value
+
 
 def parse_objective_verb_and_skill(statement: str):
     statement_lower = statement.lower()
@@ -325,10 +340,10 @@ class BuildBlueprintStage:
         
         # Extract core instructional concepts
         core_concepts = extract_concepts(context, chunk_details)
-        supporting_concepts = sorted(list(set([c + " Applications" for c in core_concepts if len(c) < 20])))
+        supporting_concepts = []
         
         # Extract prerequisite concepts dynamically
-        prereqs = ["Basic Algebra", "Probability Concepts"] if "quantitative" in (context.subject_id or "").lower() else ["Core Financial Terminology"]
+        prereqs = []
         for detail in raw_chunk_details:
             doc_title = detail.get("title", "")
             if is_prerequisite_concept(doc_title):
@@ -341,18 +356,21 @@ class BuildBlueprintStage:
                         prereqs.append(hdr)
         prerequisite_concepts = sorted(list(set(prereqs)))
         
-        # Update context evidence metadata so that downstream stages only receive approved evidence
+        # Build an approved local evidence view without mutating upstream evidence state.
         approved_chunks = set(evidence_chunk_ids)
         approved_sources = set(evidence_source_ids)
         filtered_metadata = []
         for m in context.evidence_metadata:
             m_copy = dict(m)
-            m_copy["evidence_chunk_ids"] = [cid for cid in m.get("evidence_chunk_ids", []) if cid in approved_chunks]
-            m_copy["evidence_document_ids"] = [sid for sid in m.get("evidence_document_ids", []) if str(sid) in approved_sources]
-            m_copy["evidence_source_ids"] = m_copy["evidence_document_ids"]
+            m_copy["evidence_chunk_ids"] = [
+                cid for cid in m.get("evidence_chunk_ids", []) if cid in approved_chunks
+            ]
+            m_copy["evidence_document_ids"] = [
+                sid for sid in m.get("evidence_document_ids", []) if str(sid) in approved_sources
+            ]
+            m_copy["evidence_source_ids"] = list(m_copy["evidence_document_ids"])
             if m_copy["evidence_chunk_ids"]:
                 filtered_metadata.append(m_copy)
-        context.evidence_metadata = filtered_metadata
         
         # Check evidence references present if required
         if evidence_strength in ["strong", "moderate", "weak"] and not evidence_chunk_ids:
@@ -383,16 +401,13 @@ class BuildBlueprintStage:
         }
         
         all_chunk_text = " ".join([d["text"] for d in chunk_details]).lower()
-        if "=" in all_chunk_text:
-            if any(op in all_chunk_text for op in ["+", "-", "*", "/", "∑", "σ", "μ"]):
-                has_formula_notation = True
-                
+
         for name, keywords in FORMULA_PATTERNS.items():
             if any(kw in all_chunk_text for kw in keywords):
                 formula_names.append(name)
-                
-        if formula_names:
-            has_formula_notation = True
+
+        # Formula instruction is activated only by a named, evidence-backed formula.
+        has_formula_notation = bool(formula_names)
             
         formula_names = sorted(list(set(formula_names)))
         
@@ -569,7 +584,13 @@ class BuildBlueprintStage:
         )
         
         claim_boundaries = {
-            concept: sorted(list(set([m.get("evidence_chunk_ids", [])[0] for m in context.evidence_metadata if m.get("evidence_chunk_ids")])))
+            concept: sorted(
+                {
+                    chunk_id
+                    for m in filtered_metadata
+                    for chunk_id in m.get("evidence_chunk_ids", [])
+                }
+            )
             for concept in core_concepts
         }
         
@@ -760,7 +781,7 @@ class BuildBlueprintStage:
 
             
         # Serialize blueprint safely to JSON
-        blueprint_dict = dataclasses.asdict(blueprint)
+        blueprint_dict = to_json_safe(dataclasses.asdict(blueprint))
         
         # Write stage artifact
         try:

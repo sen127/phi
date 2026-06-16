@@ -293,7 +293,6 @@ class InstructionalBlueprint:
 
     # --- Formula (typed) ---
     formula_requirements: List[FormulaRequirement]
-    formula_decision: FormulaDecision
 
     # --- Examples (typed) ---
     worked_example_requirements: List[ExampleRequirement]
@@ -304,7 +303,6 @@ class InstructionalBlueprint:
     evidence_strength: str
     evidence_chunk_ids: List[str]
     evidence_source_ids: List[str]
-    approved_evidence_snapshot: Tuple[ApprovedEvidenceRef, ...]  # immutable; never mutated
 
     claim_boundaries: Dict[str, List[str]]
     unsupported_or_unresolved_items: List[str]
@@ -322,15 +320,21 @@ class InstructionalBlueprint:
     lesson_blueprint: Dict[str, Any]
 
     # --- Comparison / interpretation (new typed fields) ---
-    objective_demands: Optional[ObjectiveDemands]
-    comparison_dimensions: Optional[List[ComparisonDimension]]
-    interpretation_targets_typed: Optional[List[InterpretationTarget]]
 
     # --- Versioning (unchanged) ---
     input_hash: str
     blueprint_version: str
     created_by_stage: str
     deterministic_builder_version: str
+
+    # --- Backward-compatible blueprint-contract extensions ---
+    # These fields were added after the original public constructor was in use.
+    # Keep them optional until all production callers and fixtures are migrated.
+    formula_decision: FormulaDecision = FormulaDecision.NOT_RELEVANT
+    approved_evidence_snapshot: Tuple[ApprovedEvidenceRef, ...] = field(default_factory=tuple)
+    objective_demands: Optional[ObjectiveDemands] = None
+    comparison_dimensions: Optional[List[ComparisonDimension]] = field(default_factory=list)
+    interpretation_targets_typed: Optional[List[InterpretationTarget]] = field(default_factory=list)
 
 @dataclass
 class PipelineContext:

@@ -1144,12 +1144,19 @@ def test_wrong_option_count_and_repair_workflow(temp_workspace):
     three_opts_json = {
         "questions": [
             {
-                "question_id": "q_three",
+                "question_id": "q_four",
                 "question_text": "CFA systematic risk measure?",
                 "options": ["A", "B", "C"],
                 "correct_answer": "3",
                 "explanation": "C is CAPM beta systematic risk",
-                "learning_objective_id": "los_01"
+                "learning_objective_id": "los_01",
+                "evidence_traceability": {
+                    "evidence_chunk_ids": ["chunk_1"],
+                    "evidence_source_ids": [1],
+                    "claim_to_evidence_mappings": {
+                        "CAPM beta measures systematic risk": "chunk_1"
+                    }
+                }
             }
         ]
     }
