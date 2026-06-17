@@ -39,12 +39,22 @@ def serialize_context(context: PipelineContext) -> Dict[str, Any]:
         "input_hashes": context.input_hashes,
         "artifact_paths": context.artifact_paths,
         "attempt_counts": context.attempt_counts,
-        "timestamps": context.timestamps
+        "timestamps": context.timestamps,
+        # --- Section Graph Artifacts ---
+        "concept_packets": context.concept_packets,
+        "objective_demands_artifact": context.objective_demands_artifact,
+        "section_plan": [dataclasses.asdict(s) for s in context.section_plan],
+        "section_candidates": context.section_candidates,
+        "accepted_sections": context.accepted_sections,
+        "section_review_results": context.section_review_results,
+        "section_repair_history": context.section_repair_history,
+        "assembled_lesson": context.assembled_lesson
     }
 
 def deserialize_context(data: Dict[str, Any]) -> PipelineContext:
     """Deserialize a dictionary back into a PipelineContext object."""
     config_data = data["course_config"]
+    from .models import SectionPlan
     config = CourseConfig(
         course_id=config_data["course_id"],
         course_type=CourseType(config_data["course_type"]),
@@ -58,6 +68,7 @@ def deserialize_context(data: Dict[str, Any]) -> PipelineContext:
         dry_run=config_data.get("dry_run", True),
         write=config_data.get("write", False),
         resume=config_data.get("resume", False),
+        use_section_graph=config_data.get("use_section_graph", False),
         questions_per_objective=config_data.get("questions_per_objective", 8),
         lesson_model=config_data.get("lesson_model", "phi:latest"),
         question_model=config_data.get("question_model", "phi:latest"),
@@ -133,5 +144,14 @@ def deserialize_context(data: Dict[str, Any]) -> PipelineContext:
         input_hashes=data.get("input_hashes", {}),
         artifact_paths=data.get("artifact_paths", {}),
         attempt_counts=data.get("attempt_counts", {}),
-        timestamps=data.get("timestamps", {})
+        timestamps=data.get("timestamps", {}),
+        # --- Section Graph Artifacts ---
+        concept_packets=data.get("concept_packets", {}),
+        objective_demands_artifact=data.get("objective_demands_artifact"),
+        section_plan=[SectionPlan(**s) for s in data.get("section_plan", [])],
+        section_candidates=data.get("section_candidates", {}),
+        accepted_sections=data.get("accepted_sections", {}),
+        section_review_results=data.get("section_review_results", {}),
+        section_repair_history=data.get("section_repair_history", {}),
+        assembled_lesson=data.get("assembled_lesson")
     )

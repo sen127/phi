@@ -14,6 +14,18 @@ class StageName(enum.Enum):
     NORMALIZE_QUESTIONS = "normalize_questions"
     VALIDATE_QUESTIONS = "validate_questions"
     REPAIR_QUESTIONS = "repair_questions"
+    
+    # --- Section Graph Stages ---
+    BUILD_CONCEPT_PACKETS = "build_concept_packets"
+    DECOMPOSE_OBJECTIVE = "decompose_objective"
+    BUILD_SECTION_PLAN = "build_section_plan"
+    GENERATE_SECTION = "generate_section"
+    REVIEW_SECTION = "review_section"
+    REPAIR_SECTION = "repair_section"
+    ASSEMBLE_LESSON = "assemble_lesson"
+    REVIEW_ASSEMBLED_LESSON = "review_assembled_lesson"
+    REPAIR_ASSEMBLED_LESSON = "repair_assembled_lesson"
+    
     ASSEMBLE_MODULE = "assemble_module"
     VALIDATE_MODULE = "validate_module"
     PUBLICATION_GATE = "publication_gate"
@@ -104,3 +116,18 @@ class FormulaDecision(str, enum.Enum):
     REQUIRED_BUT_UNSUPPORTED = "REQUIRED_BUT_UNSUPPORTED"
     MENTIONED_NOT_REQUIRED = "MENTIONED_NOT_REQUIRED"
     NOT_RELEVANT = "NOT_RELEVANT"
+
+class SectionIssueCode(str, enum.Enum):
+    EMPTY_CONTENT = "SEC_EMPTY_CONTENT"
+    UNSUPPORTED_CONCEPT = "SEC_UNSUPPORTED_CONCEPT"
+    MISSING_REQUIRED_CONCEPT = "SEC_MISSING_REQUIRED_CONCEPT"
+    EVIDENCE_MAPPING_MISSING = "SEC_EVIDENCE_MAPPING_MISSING"
+    INVALID_EVIDENCE_ID = "SEC_INVALID_EVIDENCE_ID"
+    FACTUAL_ERROR = "SEC_FACTUAL_ERROR"
+    PEDAGOGY_GAP = "SEC_PEDAGOGY_GAP"
+    CLARITY_ISSUE = "SEC_CLARITY_ISSUE"
+    OFF_BLUEPRINT_CLAIM = "SEC_OFF_BLUEPRINT_CLAIM"
+    GLOBAL_INCONSISTENCY = "SEC_GLOBAL_INCONSISTENCY"
+    ORDERING_ISSUE = "SEC_ORDERING_ISSUE"
+    DUPLICATE_SECTION = "SEC_DUPLICATE_SECTION"
+    UNKNOWN_ISSUE = "SEC_UNKNOWN_ISSUE"

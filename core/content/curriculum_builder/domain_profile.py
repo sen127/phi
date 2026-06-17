@@ -119,13 +119,21 @@ class GenericDomainProfile:
         lesson_text_lower = lesson_text.lower()
 
         if blueprint:
-            for concept in blueprint.core_concepts:
-                words = [w for w in concept.lower().split() if len(w) > 3]
+            def get_name(c):
+                if isinstance(c, str):
+                    return c
+                if isinstance(c, dict):
+                    return c.get("concept_name", str(c))
+                return getattr(c, "concept_name", str(c))
+
+            for concept_obj in blueprint.core_concepts:
+                concept_name = get_name(concept_obj)
+                words = [w for w in concept_name.lower().split() if len(w) > 3]
                 match_count = sum(1 for w in words if w in lesson_text_lower)
                 if words and (match_count / len(words)) < 0.3:
                     issues.append(ValidationIssue(
                         code="LESSON_REQUIRED_CONCEPT_MISSING",
-                        message=f"Required core concept '{concept}' is missing from the lesson.",
+                        message=f"Required core concept '{concept_name}' is missing from the lesson.",
                         severity=ValidationSeverity.ERROR
                     ))
             
@@ -133,17 +141,18 @@ class GenericDomainProfile:
             if is_write_mode:
                 lesson_metadata = lesson.get("metadata") or lesson.get("evidence_traceability") or {}
                 ref_mappings = lesson_metadata.get("claim_to_evidence_mappings") or lesson.get("claim_to_evidence_mappings") or {}
-                for concept in blueprint.core_concepts:
+                for concept_obj in blueprint.core_concepts:
+                    concept_name = get_name(concept_obj)
                     matched_mapping = False
                     for claim_key, chunk_list in ref_mappings.items():
-                        if concept.lower() in claim_key.lower() or claim_key.lower() in concept.lower():
+                        if concept_name.lower() in claim_key.lower() or claim_key.lower() in concept_name.lower():
                             if chunk_list:
                                 matched_mapping = True
                                 break
                     if not matched_mapping:
                         issues.append(ValidationIssue(
                             code="EMPTY_CLAIM_EVIDENCE_MAPPING",
-                            message=f"Required concept '{concept}' does not map to approved evidence chunks.",
+                            message=f"Required concept '{concept_name}' does not map to approved evidence chunks.",
                             severity=ValidationSeverity.ERROR
                         ))
 
@@ -180,15 +189,23 @@ class GenericDomainProfile:
                     ))
 
             # Alignment alignment check
-            has_return_key = "return" in objective_statement.lower() or any("return" in c.lower() for c in blueprint.core_concepts)
-            has_interest_key = "interest" in objective_statement.lower() or any("interest" in c.lower() for c in blueprint.core_concepts)
+            def get_name(c):
+                if isinstance(c, str):
+                    return c
+                if isinstance(c, dict):
+                    return c.get("concept_name", str(c))
+                return getattr(c, "concept_name", str(c))
+
+            core_names = [get_name(c) for c in blueprint.core_concepts]
+            has_return_key = "return" in objective_statement.lower() or any("return" in c.lower() for c in core_names)
+            has_interest_key = "interest" in objective_statement.lower() or any("interest" in c.lower() for c in core_names)
             
             if has_return_key and not has_interest_key:
                 off_topic_interest_terms = ["liquidity premium", "interest-rate", "real versus nominal interest", "interest rate"]
                 for term in off_topic_interest_terms:
                     if term in lesson_text_lower:
                         # Check if term is explicitly allowed by blueprint core concepts or must-include
-                        all_allowed = (blueprint.core_concepts or []) + (blueprint.must_include or [])
+                        all_allowed = core_names + (blueprint.must_include or [])
                         if not any(term in ac.lower() for ac in all_allowed):
                             issues.append(ValidationIssue(
                                 code="LESSON_OBJECTIVE_MISALIGNMENT",

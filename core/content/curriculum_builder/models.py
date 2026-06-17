@@ -154,6 +154,7 @@ class CourseConfig:
     dry_run: bool = True
     write: bool = False
     resume: bool = False
+    use_section_graph: bool = False
     questions_per_objective: int = 8
     lesson_model: str = "phi:latest"
     question_model: str = "phi:latest"
@@ -167,6 +168,14 @@ class CourseConfig:
     weak_evidence_allowed: bool = False
     approved_output_protection: bool = True
     domain_profile: str = "generic"
+    
+    # Escalation configuration
+    escalation_enabled: bool = False
+    escalation_provider: Optional[str] = None
+    escalation_model: Optional[str] = None
+    max_escalation_attempts: int = 1
+    escalation_timeout: int = 300
+    escalation_cost_limit: Optional[float] = None
     
     # New Quality Architecture fields
     lesson_profile_id: str = "universal_teaching_standard"
@@ -240,6 +249,15 @@ class CourseConfig:
                             }
             except Exception as e:
                 print(f"Warning: failed to load model-routing file: {e}")
+
+        # 5. Handle escalation logical role
+        if self.escalation_enabled:
+            role = "section_repair_escalated"
+            if role not in self.model_roles:
+                self.model_roles[role] = {
+                    "model": self.escalation_model or self.model_roles.get("section_repair", {}).get("model", self.repair_model),
+                    "provider": self.escalation_provider or self.model_roles.get("section_repair", {}).get("provider", default_provider)
+                }
 
 
 @dataclass
@@ -337,6 +355,20 @@ class InstructionalBlueprint:
     interpretation_targets_typed: Optional[List[InterpretationTarget]] = field(default_factory=list)
 
 @dataclass
+class SectionPlan:
+    section_id: str
+    purpose: str
+    required_concepts: List[str]
+    evidence_packet_ids: List[str] = field(default_factory=list)
+    definitions_required: List[str] = field(default_factory=list)
+    intuition_goal: str = ""
+    example_requirements: List[str] = field(default_factory=list)
+    comparison_requirements: List[str] = field(default_factory=list)
+    interpretation_requirements: List[str] = field(default_factory=list)
+    misconception_requirements: List[str] = field(default_factory=list)
+    expected_learner_outcome: str = ""
+
+@dataclass
 class PipelineContext:
     course_config: CourseConfig
     subject_id: Optional[str] = None
@@ -359,6 +391,16 @@ class PipelineContext:
     attempt_counts: Dict[str, int] = field(default_factory=dict)
     timestamps: Dict[str, str] = field(default_factory=dict)
     latest_result: Optional['StageResult'] = None
+
+    # --- Section Graph Artifacts ---
+    concept_packets: Dict[str, Any] = field(default_factory=dict)
+    objective_demands_artifact: Optional[Dict[str, Any]] = None
+    section_plan: List[SectionPlan] = field(default_factory=list)
+    section_candidates: Dict[str, Any] = field(default_factory=dict)
+    accepted_sections: Dict[str, Any] = field(default_factory=dict)
+    section_review_results: Dict[str, Any] = field(default_factory=dict)
+    section_repair_history: Dict[str, List[Any]] = field(default_factory=dict)
+    assembled_lesson: Optional[Dict[str, Any]] = None
 
 @dataclass
 class StageResult:

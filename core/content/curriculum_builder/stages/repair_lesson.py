@@ -29,7 +29,17 @@ class RepairLessonStage:
             )
 
         # Preserve the original lesson in case we need to fail closed
-        original_lesson = copy.deepcopy(lesson_data)
+        # Capture original lesson ONLY on first attempt
+        attempt_num = context.attempt_counts.get(self.name.value, 1)
+
+        original_lesson = None
+        for entry in context.repair_history:
+            if "original_lesson" in entry:
+                original_lesson = entry["original_lesson"]
+                break
+        
+        if original_lesson is None and attempt_num == 1:
+            original_lesson = copy.deepcopy(lesson_data)
 
         # 2. Extract validation issues/issues codes
         validation_results = context.validation_results or {}
@@ -98,12 +108,12 @@ class RepairLessonStage:
             prompt += f"- [{code}] {msg}\n"
             
         prompt += (
-            f"\n=== ORIGINAL LESSON DRAFT ===\n"
+            f"\n=== CURRENT LESSON DRAFT ===\n"
             f"{json.dumps(lesson_data, indent=2)}\n\n"
             f"=== SOURCE EVIDENCE CONTEXT ===\n"
             f"{source_context}\n\n"
             f"=== REPAIR INSTRUCTIONS ===\n"
-            f"You MUST modify the original lesson draft to satisfy all validation rules. Specifically:\n"
+            f"You MUST modify the current lesson draft to satisfy all validation rules. Specifically:\n"
             f"1. Remove all off-objective material.\n"
             f"2. Restore every missing required concept listed under BLUEPRINT CORE CONCEPTS.\n"
             f"3. Preserve all correct existing content that did not trigger validation errors.\n"
@@ -252,7 +262,20 @@ class RepairLessonStage:
                 "issues": [issue.to_dict() for issue in all_issues],
                 "review_report": review_report
             }
+            if attempt_num == 1:
+                attempt_record["original_lesson"] = original_lesson
             context.repair_history.append(attempt_record)
+
+            # Check if another attempt is possible
+            max_stage_attempts = context.course_config.max_attempts_per_stage
+            max_total_repairs = context.course_config.max_total_repairs_per_objective
+            repair_question_attempts = context.attempt_counts.get(StageName.REPAIR_QUESTIONS.value, 0)
+            
+            # Note: attempt_num is current attempt (already incremented)
+            another_attempt_remains = (
+                attempt_num < max_stage_attempts and 
+                (attempt_num + repair_question_attempts) < max_total_repairs
+            )
 
             # Write failed attempt to a rejected artifact
             try:
@@ -268,21 +291,33 @@ class RepairLessonStage:
             except Exception:
                 pass
 
-            # Fail closed: restore original lesson in context and save remaining issues
-            context.lesson_artifact = original_lesson
             if not context.validation_results:
                 context.validation_results = {}
             context.validation_results["lesson_issues"] = [issue.to_dict() for issue in all_issues]
             context.validation_results["lesson_review_passed"] = False
 
-            return StageResult(
-                stage=self.name,
-                status=StageStatus.REPAIR_REQUIRED,
-                success=False,
-                requires_repair=True,
-                failure_category=FailureCategory.VALIDATION_FAILED,
-                safe_message=f"Lesson repair attempt {attempt_num} failed re-validation."
-            )
+            if another_attempt_remains:
+                # Retain the repaired candidate for the next attempt
+                context.lesson_artifact = repaired_lesson
+                return StageResult(
+                    stage=self.name,
+                    status=StageStatus.REPAIR_REQUIRED,
+                    success=False,
+                    requires_repair=True,
+                    failure_category=FailureCategory.VALIDATION_FAILED,
+                    safe_message=f"Lesson repair attempt {attempt_num} failed re-validation. Retrying with candidate."
+                )
+            else:
+                # Fail closed: restore original lesson in context when budget exhausted
+                context.lesson_artifact = original_lesson
+                return StageResult(
+                    stage=self.name,
+                    status=StageStatus.FAILED,
+                    success=False,
+                    requires_repair=False,
+                    failure_category=FailureCategory.VALIDATION_FAILED,
+                    safe_message=f"Lesson repair attempts exhausted ({attempt_num}). Restored original lesson."
+                )
         else:
             # Success! Update context with repaired lesson and save issues
             context.lesson_artifact = repaired_lesson

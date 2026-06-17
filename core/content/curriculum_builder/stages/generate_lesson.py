@@ -113,8 +113,15 @@ class GenerateLessonStage:
             # without invoking the provider or publishing learner output
             concepts = []
             if context.blueprint and context.blueprint.core_concepts:
+                def get_name(c):
+                    if isinstance(c, str):
+                        return c
+                    if isinstance(c, dict):
+                        return c.get("concept_name", str(c))
+                    return getattr(c, "concept_name", str(c))
+                    
                 concepts = [
-                    {"concept_id": f"c_{i}", "title": concept, "description": f"Dry-run explanation of {concept}"}
+                    {"concept_id": f"c_{i}", "title": get_name(concept), "description": f"Dry-run explanation of {get_name(concept)}"}
                     for i, concept in enumerate(context.blueprint.core_concepts)
                 ]
             else:

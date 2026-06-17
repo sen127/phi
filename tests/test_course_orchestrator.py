@@ -125,7 +125,7 @@ def get_base_config(workspace, write=False, resume=False, dry_run=True, allow_we
 def test_01_stage_registration_and_ordering():
     """1. Stage registration and ordering."""
     stages = list_registered_stages()
-    assert len(stages) == 17
+    assert len(stages) == 26
     assert StageName.LOAD_CURRICULUM in stages
     assert StageName.EXPORT_PACKAGE in stages
     # Verify we can instantiate all

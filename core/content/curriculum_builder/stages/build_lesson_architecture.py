@@ -49,10 +49,28 @@ class BuildLessonArchitectureStage:
         objective_text = blueprint.objective_text
         skill_type = blueprint.objective_skill_type
         
-        required_concepts = sorted(blueprint.core_concepts)
-        supporting_concepts = sorted(blueprint.supporting_concepts)
+        # Extract names from EvidencedConcept objects or legacy strings
+        def get_name(c):
+            if isinstance(c, str):
+                return c
+            if isinstance(c, dict):
+                return c.get("concept_name", str(c))
+            return getattr(c, "concept_name", str(c))
+
+        required_concepts = sorted([get_name(c) for c in blueprint.core_concepts])
+        supporting_concepts = sorted([get_name(c) for c in blueprint.supporting_concepts])
         
-        concept_dependency_order = list(blueprint.prerequisite_concepts) + required_concepts
+        # prerequisite_concepts are now typed PrerequisiteConcept objects
+        def get_prereq_name(p):
+            if isinstance(p, str):
+                return p
+            if isinstance(p, dict):
+                return p.get("concept_name", str(p))
+            return getattr(p, "concept_name", str(p))
+            
+        prerequisite_names = sorted([get_prereq_name(p) for p in blueprint.prerequisite_concepts])
+        
+        concept_dependency_order = prerequisite_names + required_concepts
         
         definitions_to_teach = []
         for concept in required_concepts:
@@ -64,7 +82,9 @@ class BuildLessonArchitectureStage:
             
         formulas_to_explain = []
         for formula in blueprint.formula_requirements:
-            formulas_to_explain.append(f"State, explain variables, and show substitution for the {formula} formula.")
+            # formula is now typed FormulaRequirement
+            f_name = getattr(formula, "formula_name", str(formula)) if not isinstance(formula, dict) else formula.get("formula_name", str(formula))
+            formulas_to_explain.append(f"State, explain variables, and show substitution for the {f_name} formula.")
             
         assumptions_to_state = [
             "Assume a single-period transaction fee-free market unless specified.",
@@ -73,7 +93,7 @@ class BuildLessonArchitectureStage:
         
         worked_examples_required = [
             f"Provide a worked example demonstrating step-by-step calculations for {c}."
-            for c in required_concepts if c in blueprint.formula_requirements or "return" in c.lower()
+            for c in required_concepts if any(f in c.lower() for f in [fn.lower() for fn in [getattr(f, 'formula_name', str(f)) if not isinstance(f, dict) else f.get('formula_name', str(f)) for f in blueprint.formula_requirements]]) or "return" in c.lower()
         ]
         if not worked_examples_required:
             worked_examples_required = ["Provide a concrete calculation walkthrough."]
@@ -88,7 +108,15 @@ class BuildLessonArchitectureStage:
             for c in required_concepts
         ]
         
-        realistic_misconceptions = sorted(blueprint.common_misconceptions)
+        # common_misconceptions are now typed Misconception objects
+        def get_misconception_name(m):
+            if isinstance(m, str):
+                return m
+            if isinstance(m, dict):
+                return m.get("name", str(m))
+            return getattr(m, "name", str(m))
+
+        realistic_misconceptions = sorted([get_misconception_name(m) for m in blueprint.common_misconceptions])
         prohibited_neighboring_concepts = list(blueprint.must_not_claim)
         
         required_summary_points = [

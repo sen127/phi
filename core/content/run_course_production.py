@@ -96,6 +96,15 @@ def main():
     parser.add_argument("--write", action="store_true", default=None)
     parser.add_argument("--domain-profile", default=None)
     parser.add_argument("--allow-weak-evidence", action="store_true", default=None)
+    parser.add_argument("--use-section-graph", action="store_true", default=None, help="Enable section-based autonomous lesson production")
+    
+    # Escalation configuration flags
+    parser.add_argument("--escalation-enabled", action="store_true", default=None, help="Enable optional cloud escalation for failed repairs")
+    parser.add_argument("--escalation-provider", default=None, help="Cloud provider name for escalation")
+    parser.add_argument("--escalation-model", default=None, help="Cloud model name for escalation")
+    parser.add_argument("--max-escalation-attempts", type=int, default=None, help="Max repair attempts during escalation phase")
+    parser.add_argument("--escalation-timeout", type=int, default=None, help="Timeout in seconds for escalation calls")
+    parser.add_argument("--escalation-cost-limit", type=float, default=None, help="Optional cost/token limit for escalation")
 
     args = parser.parse_args()
 
@@ -141,6 +150,7 @@ def main():
         dry_run=dry_run_flag,
         write=write_flag,
         resume=get_local_val("resume", False),
+        use_section_graph=get_local_val("use_section_graph", False),
         questions_per_objective=get_local_val("questions_per_objective", 8),
         lesson_model=get_local_val("lesson_model", "phi:latest"),
         question_model=get_local_val("question_model", "phi:latest"),
@@ -153,7 +163,13 @@ def main():
         allowed_evidence_strengths=config_data.get("allowed_evidence_strengths", ["strong", "moderate"]),
         weak_evidence_allowed=get_local_val("allow_weak_evidence", False),
         approved_output_protection=config_data.get("approved_output_protection", True),
-        domain_profile=get_local_val("domain_profile", "finance" if course_type_str in ("CFA", "CSC") else "generic")
+        domain_profile=get_local_val("domain_profile", "finance" if course_type_str in ("CFA", "CSC") else "generic"),
+        escalation_enabled=get_local_val("escalation_enabled", False),
+        escalation_provider=get_local_val("escalation_provider", None),
+        escalation_model=get_local_val("escalation_model", None),
+        max_escalation_attempts=get_local_val("max_escalation_attempts", 1),
+        escalation_timeout=get_local_val("escalation_timeout", 300),
+        escalation_cost_limit=get_local_val("escalation_cost_limit", None)
     )
 
     # Runner control flags

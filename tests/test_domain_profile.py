@@ -996,12 +996,13 @@ def test_unresolved_repair_removes_and_blocks(test_context):
     assert res.status == StageStatus.REPAIR_REQUIRED
     assert res.requires_repair is True
     
-    # Original lesson is preserved in context
-    assert test_context.lesson_artifact == OBSERVED_FAILED_LESSON
+    # Repaired candidate is retained in context for next attempt
+    assert test_context.lesson_artifact == mock_response.parsed_json
     
-    # Failed attempt is saved to history
+    # Failed attempt is saved to history (original lesson is also preserved there)
     assert len(test_context.repair_history) == 1
     assert test_context.repair_history[0]["attempt"] == 1
+    assert "original_lesson" in test_context.repair_history[0]
     
     # Validation issues are updated with remaining codes
     codes = {issue["code"] for issue in test_context.validation_results["lesson_issues"]}

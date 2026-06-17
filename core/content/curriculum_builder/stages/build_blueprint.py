@@ -178,56 +178,200 @@ def is_chunk_relevant(objective_text: str, chunk_text: str, chunk_title: str) ->
             
     return has_term_overlap
 
-def extract_concepts(context: PipelineContext, chunk_details: List[Dict[str, Any]]) -> List[str]:
-    concepts = []
-    
-    node = context.curriculum_node or {}
-    if "concepts" in node and isinstance(node["concepts"], list):
-        concepts.extend(node["concepts"])
+def extract_evidence_concept_phrases(text: str) -> List[str]:
+    """Extract concise concept labels explicitly present in plain-text evidence."""
+    concepts: List[str] = []
+
+    ignored_headings = {
+        "introduction",
+        "learning module",
+        "module quiz",
+        "appropriate uses",
+        "summary",
+        "conclusion",
+        "references",
+        "index",
+        "glossary",
+    }
+
+    # Prepositions and conjunctions that indicate a fragment rather than a complete concept
+    FRAGMENT_MARKERS = {"their", "of", "and", "the", "for", "with", "from", "into", "under", "about", "in", "to", "a", "an", "is", "are", "various", "more", "specific"}
+
+    # Pattern for Multiple Choice Options (e.g., "A. 3.74", "B. 25%", "C 1.0")
+    MCQ_PATTERN = re.compile(r"^[A-D][\.\s]\s*\d+", re.IGNORECASE)
+
+    for raw_line in text.splitlines():
+        line = " ".join(raw_line.strip().split())
+        if not line or len(line) < 4 or len(line) > 80:
+            continue
+
+        # Reject lines that look like Multiple Choice Options
+        if MCQ_PATTERN.match(line):
+            continue
+
+        normalized = line.lower().strip(" .:")
         
-    metadata = context.evidence_metadata or []
-    for m in metadata:
-        if "concepts" in m and isinstance(m["concepts"], list):
-            concepts.extend(m["concepts"])
+        # Reject assessment labels and generic navigational text
+        if any(label in normalized for label in ["module quiz", "check your understanding", "question", "assessment", "quiz"]):
+            continue
             
+        if normalized in ignored_headings:
+            continue
+        if "© cfa institute" in normalized or "for candidate use only" in normalized:
+            continue
+
+        words = line.split()
+        if not words:
+            continue
+            
+        # Reject fragments starting or ending with prepositions/conjunctions
+        if words[0].lower() in FRAGMENT_MARKERS or words[-1].lower() in FRAGMENT_MARKERS:
+            continue
+
+        # Plain-text PDF section headings are often uppercase rather than Markdown.
+        if (
+            2 <= len(words) <= 8
+            and line.upper() == line
+            and any(ch.isalpha() for ch in line)
+        ):
+            concepts.append(line.title())
+            continue
+
+        # Short labeled terms such as "Arithmetic mean." or "Geometric mean."
+        labeled_term = re.match(
+            r"^([A-Za-z][A-Za-z\- ]{2,50}?"
+            r"(?:mean|return|returns|rate|yield|gain|loss|measures))\s*[\.:]",
+            line,
+            flags=re.IGNORECASE,
+        )
+        if labeled_term:
+            concepts.append(labeled_term.group(1).strip().title())
+
+    # Explicit comparison concepts supported by the evidence text.
+    comparison_phrases = [
+        "gross versus net returns",
+        "pre-tax and after-tax returns",
+        "nominal and real returns",
+        "capital gain or loss",
+        "cash dividends or interest payments",
+        "holding period returns",
+        "continuously compounded returns",
+    ]
+
+    lowered = text.lower()
+    for phrase in comparison_phrases:
+        if phrase in lowered:
+            concepts.append(phrase.title())
+
+    return concepts
+
+
+def extract_concepts(context: PipelineContext, chunk_details: List[Dict[str, Any]]) -> Dict[str, List[str]]:
+    """Extract concepts and map them to their supporting chunk IDs."""
+    concept_to_chunks = {}
+    
+    # Prepositions and conjunctions that indicate a fragment
+    FRAGMENT_MARKERS = {"their", "of", "and", "the", "for", "with", "from", "into", "under", "about", "in", "to", "a", "an", "is", "are", "various", "more", "specific"}
+
+    # helper to add concepts with evidence
+    def add_concept(name, chunk_id):
+        # Strip common Markdown/PDF markers including #
+        c_clean = name.strip().strip(".*_()[]{}#").strip()
+        if not c_clean or len(c_clean) < 4:
+            return
+            
+        if is_taxonomy_metadata(c_clean) or is_source_or_prerequisite_document(c_clean) or is_prerequisite_concept(c_clean):
+            return
+
+        words = c_clean.split()
+        if not words:
+            return
+            
+        # Reject MCQ options and purely numeric concepts
+        if re.match(r"^[A-D][\.\s]\s*\d+", c_clean, re.IGNORECASE):
+            return
+        if not any(ch.isalpha() for ch in c_clean):
+            return
+
+        # Reject fragments starting or ending with prepositions/conjunctions
+        if words[0].lower() in FRAGMENT_MARKERS or words[-1].lower() in FRAGMENT_MARKERS:
+            return
+            
+        if any(label in c_clean.lower() for label in ["module quiz", "check your understanding", "question", "assessment", "quiz"]):
+            return
+
+        # Normalize to Title Case for consistent mapping
+        c_norm = c_clean.title()
+
+        if c_norm not in concept_to_chunks:
+            concept_to_chunks[c_norm] = []
+        if chunk_id:
+            concept_to_chunks[c_norm].append(chunk_id)
+
+    # 1. Start with curriculum node concepts (if they exist)
+    node = context.curriculum_node or {}
+    target_node_concepts = []
+    if "concepts" in node and isinstance(node["concepts"], list):
+        for c in node["concepts"]:
+            target_node_concepts.append(c.strip())
+            
+    # 2. Extract from evidence chunks
     for detail in chunk_details:
-        doc_title = detail.get("title", "")
-        if doc_title and not is_taxonomy_metadata(doc_title) and not is_source_or_prerequisite_document(doc_title) and not is_prerequisite_concept(doc_title):
-            concepts.append(doc_title)
+        chunk_id = detail.get("chunk_id")
+        detail_text = detail.get("text", "")
+        detail_text_lower = detail_text.lower()
+        
+        # Skip chunks that look like quiz questions
+        if any(q_marker in detail_text.lower() for q_marker in ["which of the following", "correct answer:", "explanation:"]):
+            continue
             
-        for line in detail.get("text", "").split("\n"):
+        # Ground node concepts if present in this chunk
+        for target in target_node_concepts:
+            if target.lower() in detail_text_lower:
+                add_concept(target, chunk_id)
+
+        # Document titles as concepts
+        doc_title = detail.get("title", "")
+        if doc_title:
+            add_concept(doc_title, chunk_id)
+            
+        # Extracted phrases from text
+        for phrase in extract_evidence_concept_phrases(detail_text):
+            add_concept(phrase, chunk_id)
+
+        # Markdown headings as concepts
+        for line in detail_text.split("\n"):
             line = line.strip()
             if line.startswith("#"):
                 hdr = line.lstrip("#").strip()
-                if hdr and len(hdr) > 3:
-                    concepts.append(hdr)
+                add_concept(hdr, chunk_id)
                     
-    cleaned_concepts = []
-    for c in concepts:
-        c_clean = c.strip().strip(".*_()[]{}").strip()
-        if c_clean and len(c_clean) > 3:
-            if is_taxonomy_metadata(c_clean) or is_source_or_prerequisite_document(c_clean) or is_prerequisite_concept(c_clean):
-                continue
-            cleaned_concepts.append(c_clean)
-            
-    if not cleaned_concepts:
-        statement = node.get("statement", "")
-        stopwords = {
-            "describe", "compare", "interpret", "calculate", "explain", "identify",
-            "evaluate", "define", "demonstrate", "returns", "assets", "instruments",
-            "and", "the", "for", "with", "from", "into", "their", "under", "about"
-        }
-        words = re.findall(r'\b[a-zA-Z]{4,}\b', statement)
-        for w in words:
-            if w.lower() not in stopwords:
-                cleaned_concepts.append(w.capitalize())
-                
-    if not cleaned_concepts:
-        fallback = node.get("learning_module_title") or node.get("subject_title") or "Financial Concepts"
-        cleaned_concepts = [fallback]
+    # Filter: concepts must have at least one substantive claim with direct evidence support
+    supported_concepts = {name: sorted(list(set(chunks))) for name, chunks in concept_to_chunks.items() if chunks}
+    
+    # Fallback for when we don't have chunk text (e.g. legacy tests without DB)
+    # OR if everything was filtered out but we have evidence metadata
+    if not supported_concepts:
+        fallback_name = node.get("learning_module_title") or node.get("subject_title") or "Financial Concepts"
         
-    unique_concepts = sorted(list(set(cleaned_concepts)))
-    return unique_concepts
+        # Assign all approved chunks from metadata to the fallback or node concepts
+        all_approved_chunks = []
+        for m in (context.evidence_metadata or []):
+            all_approved_chunks.extend(m.get("evidence_chunk_ids", []))
+        all_approved_chunks = sorted(list(set(all_approved_chunks)))
+        
+        if all_approved_chunks:
+            # If node had concepts, use them
+            if "concepts" in node and isinstance(node["concepts"], list) and node["concepts"]:
+                for c in node["concepts"]:
+                    c_clean = c.strip().strip(".*_()[]{}").strip()
+                    words = c_clean.split()
+                    if c_clean and len(c_clean) > 3 and words and words[0].lower() not in FRAGMENT_MARKERS and words[-1].lower() not in FRAGMENT_MARKERS:
+                         supported_concepts[c_clean] = all_approved_chunks
+            else:
+                supported_concepts[fallback_name] = all_approved_chunks
+                
+    return supported_concepts
 
 
 def compute_input_hash(context: PipelineContext) -> str:
@@ -338,8 +482,18 @@ class BuildBlueprintStage:
             evidence_chunk_ids = sorted(list(set(chunk_ids)))
             evidence_source_ids = sorted(list(set(doc_ids)))
         
-        # Extract core instructional concepts
-        core_concepts = extract_concepts(context, chunk_details)
+        # Extract core instructional concepts and their evidence mappings
+        # core_concepts is now List[EvidencedConcept]
+        from ..models import EvidencedConcept
+        concept_to_chunks = extract_concepts(context, chunk_details)
+        core_concepts = sorted([
+            EvidencedConcept(
+                concept_name=name,
+                source_chunk_ids=chunks,
+                derivation="evidence_entity" # Default for extracted
+            )
+            for name, chunks in concept_to_chunks.items()
+        ], key=lambda x: x.concept_name)
         supporting_concepts = []
         
         # Extract prerequisite concepts dynamically
@@ -419,8 +573,14 @@ class BuildBlueprintStage:
         # but only if evidence is not weak.
         formula_section_required = (len(formula_names) > 0 or (is_calculation_objective and has_formula_notation)) and evidence_strength != "weak"
         
-        # Synchronize: if section is disabled, requirements MUST be empty to avoid validation contradiction.
-        if not formula_section_required:
+        # Resolve formula consistency deterministically (Part 6)
+        from ..enums import FormulaDecision
+        if formula_section_required:
+            # If formulas are required and evidence exists, decision must NOT be NOT_RELEVANT
+            formula_decision = FormulaDecision.REQUIRED_AND_SUPPORTED
+        else:
+            # If no formula evidence, requirements must block rather than contradict
+            formula_decision = FormulaDecision.NOT_RELEVANT
             formula_names = []
         # -----------------------------------
 
@@ -583,15 +743,10 @@ class BuildBlueprintStage:
             assessment_bridge_required=True
         )
         
+        # claim_boundaries is now mapped from EvidencedConcept
         claim_boundaries = {
-            concept: sorted(
-                {
-                    chunk_id
-                    for m in filtered_metadata
-                    for chunk_id in m.get("evidence_chunk_ids", [])
-                }
-            )
-            for concept in core_concepts
+            c.concept_name: c.source_chunk_ids
+            for c in core_concepts
         }
         
         # Build raw blueprint model
@@ -636,7 +791,8 @@ class BuildBlueprintStage:
             input_hash=stage_input_hash,
             blueprint_version=blueprint_version,
             created_by_stage=self.name.value,
-            deterministic_builder_version=deterministic_builder_version
+            deterministic_builder_version=deterministic_builder_version,
+            formula_decision=formula_decision
         )
         
         # Deterministic consistency checks (Part 6)
@@ -700,14 +856,15 @@ class BuildBlueprintStage:
             )
         # - generic placeholder concepts
         for c in blueprint.core_concepts:
-            if any(p in c.lower() for p in ["apply concept", "placeholder", "tbd", "todo", "generic"]):
+            name = c.concept_name.lower()
+            if any(p in name for p in ["apply concept", "placeholder", "tbd", "todo", "generic"]):
                 return StageResult(
                     stage=self.name,
                     status=StageStatus.UNRESOLVED,
                     success=False,
                     failure_category=FailureCategory.BLUEPRINT_TOO_GENERIC,
                     unresolved_reason="BLUEPRINT_TOO_GENERIC",
-                    safe_message=f"Core concept contains generic placeholder: '{c}'."
+                    safe_message=f"Core concept contains generic placeholder: '{c.concept_name}'."
                 )
         # - unsupported prerequisite concepts
         for prereq in blueprint.prerequisite_concepts:
@@ -724,7 +881,7 @@ class BuildBlueprintStage:
         # 4. BLUEPRINT_REQUIRED_CONCEPTS_EMPTY
         # - only broad module title used as the sole core concept
         module_title = node.get("learning_module_title")
-        if len(blueprint.core_concepts) == 1 and module_title and blueprint.core_concepts[0].lower().strip() == module_title.lower().strip() and chunk_details:
+        if len(blueprint.core_concepts) == 1 and module_title and blueprint.core_concepts[0].concept_name.lower().strip() == module_title.lower().strip() and chunk_details:
             return StageResult(
                 stage=self.name,
                 status=StageStatus.UNRESOLVED,

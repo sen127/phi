@@ -54,6 +54,17 @@ import curriculum_builder.stages.validate_module
 import curriculum_builder.stages.publication_gate
 import curriculum_builder.stages.export_package
 
+# --- Section Graph Stages ---
+import curriculum_builder.stages.build_concept_packets
+import curriculum_builder.stages.decompose_objective
+import curriculum_builder.stages.build_section_plan
+import curriculum_builder.stages.generate_section
+import curriculum_builder.stages.review_section
+import curriculum_builder.stages.repair_section
+import curriculum_builder.stages.assemble_lesson
+import curriculum_builder.stages.review_assembled_lesson
+import curriculum_builder.stages.repair_assembled_lesson
+
 def compute_stage_input_hash(context: PipelineContext, stage_name: StageName) -> str:
     """
     Compute a unique hash based on active course configuration, curriculum version,
